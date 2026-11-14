@@ -1,4 +1,7 @@
 export default {
+"새 게임 시작":"Start new game",
+"이전 게임과 결과를 불러왔어요. 새 게임 시작 전까지 유지됩니다.":"Your previous game and results are restored until you start a new game.",
+"결과를 저장할 수 없어요. 브라우저 저장 설정을 확인해주세요.":"Unable to save results. Please check your browser storage settings.",
   "사다리 타기": "Ladder Draw",
   "선을 따라 만나는 의외의 결과": "Follow a path to a surprising result",
   "각자의 길 끝에 어떤 결과가 기다릴까요?": "What is waiting at the end of your path?",

@@ -1,3 +1,4 @@
+import { saveGame, loadGame, clearGame } from './game-storage.mjs';
 import { t, locale } from './i18n.mjs';
 import { splitGroups, createLadder, createResultLadder } from './ladder-engine.mjs';
 import { createRace, MAPS, LENGTHS } from './pinball-engine.mjs';
@@ -17,13 +18,16 @@ const isCards = kind === 'cards';
 const isSlots = kind === 'slots';
 let pinballView, rouletteView, cardView, slotView, selectedMap;
 const palette = ['#33d5ef','#b499ff','#f78abd','#57e4b5','#ffcd73','#7eafff'];
-let names = [], groups = [], groupLabels = [], savedGroups = [], selectedGroupIds = new Set(), groupResults = [], rounds = [], active = 0, busy = false, toastTimer, languageNavigation = false;
+let names = [], groups = [], groupLabels = [], savedGroups = [], selectedGroupIds = new Set(), groupResults = [], rounds = [], active = 0, busy = false, toastTimer;
 try{const value=JSON.parse(localStorage.getItem('luckybox.groups.v1')||'null');if(Array.isArray(value))savedGroups=value.filter(group=>group&&typeof group.id==='string'&&typeof group.name==='string'&&Array.isArray(group.members)).map(group=>({id:group.id,name:group.name.trim().slice(0,16),members:[...new Set(group.members.filter(name=>typeof name==='string'&&name.trim()).map(name=>name.trim()))]}));}catch{}
 if(savedGroups.length){names=savedGroups.flatMap(group=>group.members);savedGroups.filter(group=>group.members.length>=2).forEach(group=>selectedGroupIds.add(group.id));document.body.classList.add('saved-groups-mode');}
 else try { const value=JSON.parse(localStorage.getItem('luckybox.participants.v1')||'[]'); if(Array.isArray(value)) names=[...new Set(value.filter(n=>typeof n==='string'&&n.trim()&&n.trim().length<=20).map(n=>n.trim()))].slice(0,50); } catch {}
 function element(tag,className,text) {const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
 function notify(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3000);}
 function options(select, count, suffix, value=1) {select.replaceChildren();for(let i=1;i<=count;i++){const option=element('option','',locale==='ko'?`${i}${suffix}`:new Intl.NumberFormat(locale).format(i));option.value=i;select.append(option);} select.value=String(Math.min(Math.max(1,value),count));}
+function persistGame(){
+  try { if(!saveGame(localStorage,kind,{names,groups,groupLabels,groupResults,rounds,active})) notify(t('\uacb0\uacfc\ub97c \uc800\uc7a5\ud560 \uc218 \uc5c6\uc5b4\uc694. \ube0c\ub77c\uc6b0\uc800 \uc800\uc7a5 \uc124\uc815\uc744 \ud655\uc778\ud574\uc8fc\uc138\uc694.')); } catch {}
+}
 const groupName=index=>groupLabels[index]||t`${index+1}조`;
 function showCelebration(round){
   if(!round?.done||round.celebrated)return;round.celebrated=true;
@@ -76,10 +80,11 @@ function drawBoard(round,animateStart=null){
   board.append(element('p','ladder-progress',t`${round.revealed.size} / ${ladder.names.length}명 결과 확인`));
 }
 function revealLadderPerson(start){
-  const round=rounds[active];if(busy||round.revealed.has(start))return;busy=true;round.lastRevealed=null;renderTabs();drawBoard(round,start);$('#reveal-bar').textContent=t('선택한 길을 따라가는 중…');
-  setTimeout(()=>{round.revealed.add(start);round.lastRevealed=start;round.done=round.revealed.size===round.ladder.names.length;busy=false;renderPlay();renderResults();showCelebration(round);},matchMedia('(prefers-reduced-motion: reduce)').matches?0:2050);
+  const round=rounds[active];if(busy||round.revealed.has(start))return;busy=true;round.pendingStart=start;persistGame();round.lastRevealed=null;renderTabs();drawBoard(round,start);$('#reveal-bar').textContent=t('선택한 길을 따라가는 중…');
+  setTimeout(()=>{round.revealed.add(start);round.pendingStart=null;round.lastRevealed=start;round.done=round.revealed.size===round.ladder.names.length;busy=false;renderPlay();renderResults();showCelebration(round);},matchMedia('(prefers-reduced-motion: reduce)').matches?0:2050);
 }
 function renderPlay(){
+  persistGame();
   if(isPinball){renderPinball();return;}
   if(isRoulette){renderRoulette();return;}
   if(isCards){renderCards();return;}
@@ -143,6 +148,7 @@ function renderRoulette(){
   });
 }
 function renderResults(){
+  persistGame();
   const root=$('#result-grid');root.replaceChildren();const completed=rounds.filter(r=>r.done),revealedCount=kind==='ladder'?rounds.reduce((sum,r)=>sum+r.revealed.size,0):isCards?rounds.reduce((sum,r)=>sum+r.cards.revealedCount,0):0;$('#copy-results').disabled=(kind==='ladder'||isCards)?!revealedCount:!rounds.some(r=>r.done||r.wheel?.winners.length||r.slots?.winners.length);
   $('#result-summary').textContent=(kind==='ladder'||isCards)?(rounds.length?t`${names.length}명 중 ${revealedCount}명의 결과를 확인했어요.`:t`${kind==='ladder'?t('사다리를 만들면'):t('카드를 준비하면')} 확인한 결과가 여기에 모여요.`):rounds.length?completed.length===rounds.length?t`모든 그룹이 완료됐어요. 총 ${names.length}명 중 ${completed.reduce((sum,r)=>sum+r.ladder.paths.filter(p=>p.winner).length,0)}명이 당첨됐어요.`:t`${rounds.length}개 그룹 중 ${completed.length}개 완료 · 미진행 그룹의 결과는 아직 공개되지 않았어요.`:t('게임을 준비하면 각 그룹의 결과가 여기에 모여요.');
   rounds.forEach((round,i)=>{const card=element('article','result-card');const title=element('h3','',groupName(i));title.append(element('span','small-label',t`${round.ladder.names.length}명`));card.append(title);
@@ -158,16 +164,19 @@ $('#prepare').onclick=()=>{
 $('#run-group').onclick=()=>{
   if(busy||!rounds.length||rounds[active].done)return;
   if(kind==='ladder'||isCards)return;
-  if(isPinball){busy=true;$('#edit-setup').disabled=true;$('#run-group').disabled=true;$('#run-group').textContent=t('레이스 진행 중…');renderTabs();pinballView.start();return;}
-  if(isRoulette){busy=true;$('#edit-setup').disabled=true;rouletteControls(rounds[active]);renderTabs();rouletteView.spin();return;}
-  if(isSlots){busy=true;$('#edit-setup').disabled=true;slotControls(rounds[active]);renderTabs();slotView.spin();return;}
+  if(isPinball){busy=true;$('#edit-setup').disabled=true;$('#run-group').disabled=true;$('#run-group').textContent=t('레이스 진행 중…');renderTabs();pinballView.start();persistGame();return;}
+  if(isRoulette){busy=true;$('#edit-setup').disabled=true;rouletteControls(rounds[active]);renderTabs();rouletteView.spin();persistGame();return;}
+  if(isSlots){busy=true;$('#edit-setup').disabled=true;slotControls(rounds[active]);renderTabs();slotView.spin();persistGame();return;}
   busy=true;const index=active;renderPlay();drawBoard(rounds[index],true);$('#edit-setup').disabled=true;
   setTimeout(()=>{rounds[index].done=true;busy=false;$('#edit-setup').disabled=false;renderPlay();renderResults();},matchMedia('(prefers-reduced-motion: reduce)').matches?0:2050);
 };
 $('#next-group').onclick=()=>{const next=rounds.findIndex((r,i)=>i>active&&!r.done);active=next>=0?next:rounds.findIndex(r=>!r.done);renderPlay();$('#play-section').scrollIntoView({behavior:'smooth'});};
 $('#edit-setup').onclick=()=>$('#new-round-dialog').showModal();$('#cancel-new').onclick=()=>$('#new-round-dialog').close();
 $('#close-celebration').onclick=()=>$('#celebration-dialog').close();$('#celebration-dialog').addEventListener('close',()=>$('#celebration-dialog').classList.remove('celebrating'));
-$('#confirm-new').onclick=()=>{pinballView?.destroy();rouletteView?.destroy();cardView?.destroy();slotView?.destroy();rounds=[];active=0;$('#new-round-dialog').close();$('#setup-controls').hidden=false;$('#locked-description').hidden=true;$('#edit-setup').hidden=true;$('#play-section').hidden=true;renderResults();$('#setup-title').scrollIntoView({behavior:'smooth'});};
+$('#confirm-new').onclick=()=>{
+  try { clearGame(localStorage,kind); } catch { notify(t('\uacb0\uacfc\ub97c \uc800\uc7a5\ud560 \uc218 \uc5c6\uc5b4\uc694. \ube0c\ub77c\uc6b0\uc800 \uc800\uc7a5 \uc124\uc815\uc744 \ud655\uc778\ud574\uc8fc\uc138\uc694.')); return; }
+  rounds=[];busy=false;location.reload();
+};
 $('#copy-results').onclick=async()=>{const text=kind==='ladder'?[`LuckyBox · ${titles[kind]}`,...rounds.flatMap((r,i)=>[groupName(i),...r.ladder.paths.map(path=>`- ${path.name}: ${r.revealed.has(path.start)?path.result:t('미확인')}`)])]:isCards?[`LuckyBox · ${titles[kind]}`,...rounds.flatMap((r,i)=>[groupName(i),...r.ladder.paths.map(path=>`- ${path.name}: ${path.revealed?(path.winner?t('당첨'):t('꽝')):t('미확인')}`)])]:[`LuckyBox · ${titles[kind]}`,...rounds.map((r,i)=>{const draw=r.wheel||r.slots;return `${groupName(i)}: ${r.done?r.ladder.paths.filter(p=>p.winner).map(p=>p.name).join(', ')+t(' 당첨'):draw?.winners.length?draw.winners.join(', ')+t` 당첨 (${draw.winnerCount-draw.winners.length}명 추가 추첨 대기)`:t('미진행')}`;})];try{await navigator.clipboard.writeText(text.join('\n'));notify(t('그룹별 결과를 복사했어요.'));}catch{notify(t('복사 권한이 없어요. 결과의 텍스트를 직접 선택해 복사해주세요.'));}};
 document.title=`${titles[kind]||t('게임')} · LuckyBox`;$('#game-title').textContent=titles[kind]||t('게임');
 if(kind==='ladder'){$('#winner-count-label').hidden=true;$('#game-subtitle').textContent=t('이름을 누르고, 그 사람의 길 끝에서 결과를 확인하세요.');$('#result-summary').textContent=t('사다리를 만들면 확인한 결과가 여기에 모여요.');}
@@ -178,6 +187,19 @@ if(isSlots){document.body.classList.add('slots-mode');$('#game-subtitle').textCo
 if(!['ladder','pinball','roulette','cards','slots'].includes(kind)){$('#unavailable').hidden=false;$('#results-link').hidden=true;$('#game-subtitle').textContent=t('새로운 랜덤 게임을 준비하고 있어요.');}
 else if(names.length<2){$('#no-names').hidden=false;$('#results-link').hidden=true;}
 else{$('#ladder-app').hidden=false;if(savedGroups.length){$('#saved-group-picker').hidden=false;renderGroupPicker();}else{$('#total-count').textContent=t`총 ${names.length}명`;options($('#group-count'),Math.min(10,Math.floor(names.length/2)),t('개'));buildGroups();}}
-window.addEventListener('beforeunload',event=>{if(rounds.length&&!languageNavigation){event.preventDefault();event.returnValue='';}});
-
-window.addEventListener('luckybox:language-change',event=>{if(rounds.length&&!confirm(t('언어를 바꾸면 현재 라운드가 초기화됩니다. 필요한 결과를 복사한 뒤 변경할까요?')))event.preventDefault();else languageNavigation=true;});
+// Each game keeps its own round until the user explicitly starts a new one.
+$('#edit-setup').textContent=t('\uc0c8 \uac8c\uc784 \uc2dc\uc791');
+$('#confirm-new').textContent=t('\uc0c8 \uac8c\uc784 \uc2dc\uc791');
+let restored;
+try { restored=loadGame(localStorage,kind); } catch {}
+if(restored){
+  ({names,groups,groupLabels,groupResults,rounds,active}=restored);
+  $('#no-names').hidden=true;$('#ladder-app').hidden=false;$('#results-link').hidden=false;
+  $('#setup-controls').hidden=true;$('#locked-description').hidden=false;
+  $('#locked-description').textContent=t('\uc774\uc804 \uac8c\uc784\uacfc \uacb0\uacfc\ub97c \ubd88\ub7ec\uc654\uc5b4\uc694. \uc0c8 \uac8c\uc784 \uc2dc\uc791 \uc804\uae4c\uc9c0 \uc720\uc9c0\ub429\ub2c8\ub2e4.');
+  $('#edit-setup').hidden=false;$('#play-section').hidden=false;
+  renderPlay();renderResults();
+}
+window.addEventListener('pagehide',persistGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persistGame();});
+setInterval(()=>{if(busy)persistGame();},1000);
