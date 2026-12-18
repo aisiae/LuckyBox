@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://lucky-box-sable.vercel.app/</loc></url>
-  <url><loc>https://lucky-box-sable.vercel.app/privacy.html</loc></url>
-  <url><loc>https://lucky-box-sable.vercel.app/ladder</loc></url>
-  <url><loc>https://lucky-box-sable.vercel.app/roulette</loc></url>
-  <url><loc>https://lucky-box-sable.vercel.app/random-groups</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/privacy.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/ladder</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/roulette</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/random-groups</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/about.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/contact.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guides.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/faq.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guide-ladder.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guide-roulette.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guide-pinball.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guide-card.html</loc></url>
+  <url><loc>https://www.luckyboxdraw.com/guide-slot.html</loc></url>
 </urlset>
