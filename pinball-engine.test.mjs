@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {MAPS,RADIUS,cameraEase,cameraTarget,createRace,stepRace,makeMap,rotorSegment} from './dist/pinball-engine.mjs';
+import {LENGTHS,MAPS,RADIUS,WIDTH,cameraEase,cameraTarget,createRace,stepRace,makeMap,rotorSegment} from './dist/pinball-engine.mjs';
 test('all three courses finish with unique, chronological results at 2 and 50 players',()=>{
   for(const map of MAPS)for(const size of [2,50])for(const length of ['short','standard','long']){
     const names=Array.from({length:size},(_,i)=>`Player ${i}`),race=createRace(names,map.id,length);
@@ -51,4 +51,17 @@ test('the camera keeps the leader in view even when the pack is far behind',()=>
 test('camera easing depends on elapsed time, not on frame rate',()=>{
   const remaining=fps=>(1-cameraEase(1/fps))**fps;
   assert.ok(Math.abs(remaining(20)-remaining(120))<1e-9);assert.equal(cameraEase(0),0);
+});
+test('no peg leaves a gap beside the side walls that is too narrow for a ball',()=>{
+  for(const map of MAPS)for(const length of Object.keys(LENGTHS))for(const {x,y,r} of makeMap(map.id,length).circles){
+    for(const gap of [x-r-24,WIDTH-24-x-r])assert.ok(gap<=0||gap>=RADIUS*2+4,`${map.id}/${length} peg ${x},${y} leaves ${gap}`);
+  }
+});
+test('a ball dropped between the emerald garden pegs and the right wall still finishes',()=>{
+  for(let run=0;run<10;run++){
+    const race=createRace(['A','B'],'garden','short'),ball=race.balls[0];
+    ball.x=764;ball.y=440;ball.vx=0;ball.vy=60;
+    for(let tick=0;tick<120*180&&!race.done;tick++)stepRace(race);
+    assert.ok(race.done,`stuck at ${ball.x},${ball.y}`);
+  }
 });

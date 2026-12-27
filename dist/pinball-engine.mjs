@@ -27,7 +27,8 @@ export function makeMap(id,length='standard') {
     if(id==='garden'){
       if(variant===0){
         segments.push(segment(28,base,315,base+155),segment(772,base,485,base+155));
-        for(let row=0;row<3;row++)for(let col=0;col<5;col++)circles.push(peg(130+col*135+(row%2)*62,base+250+row*90,18+(row+col)%2*5));
+        // 엇갈림이 더 크면 맨 오른쪽 핀과 벽 사이가 공 지름보다 좁아져 공이 끼인다.
+        for(let row=0;row<3;row++)for(let col=0;col<5;col++)circles.push(peg(130+col*135+(row%2)*50,base+250+row*90,18+(row+col)%2*5));
         rotors.push({x:400,y:base+605,length:178,speed:flip*.84,phase:section*.9,bounce:.9});
       }else if(variant===1){
         segments.push(segment(28,base+35,250,base+145),segment(250,base+145,145,base+300),segment(772,base+80,535,base+210),segment(535,base+210,655,base+365));
