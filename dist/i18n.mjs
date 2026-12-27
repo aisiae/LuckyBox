@@ -1,7 +1,7 @@
 import ko from './locales/ko.mjs';
 import en from './locales/en.mjs';
 import ja from './locales/ja.mjs';
-import { createTranslator, languageKey, resolveLocale, localizedUrl } from './i18n-core.mjs';
+import { createTranslator, languageKey, normalizeLocale, resolveLocale, localizedUrl } from './i18n-core.mjs';
 
 export const catalogs = { ko, en, ja };
 let saved;
@@ -67,6 +67,9 @@ document.querySelectorAll('a[href]').forEach(link => {
   }
 });
 const canonical = document.querySelector('link[rel="canonical"]');
-if (canonical) canonical.href = new URL(localizedUrl(canonical.href, locale, canonical.href), canonical.href).href;
+// Keep the static canonical unless the URL itself asks for a translated version.
+// Otherwise the same address would declare a different canonical per browser language.
+const requestedLocale = normalizeLocale(new URLSearchParams(location.search).get('lang'));
+if (canonical && requestedLocale && requestedLocale !== 'ko') canonical.href = new URL(localizedUrl(canonical.href, requestedLocale, canonical.href), canonical.href).href;
 const ogUrl = document.querySelector('meta[property="og:url"]');
 if (ogUrl && canonical) ogUrl.content = canonical.href;

@@ -24,6 +24,27 @@
   ],
   "redirects": [
     {
+      "source": "/:path((?!admin|api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "lucky-box-sable.vercel.app"
+        }
+      ],
+      "destination": "https://www.luckyboxdraw.com/:path",
+      "permanent": true
+    },
+    {
+      "source": "/guide-ladder.html",
+      "destination": "/ladder",
+      "permanent": true
+    },
+    {
+      "source": "/guide-roulette.html",
+      "destination": "/roulette",
+      "permanent": true
+    },
+    {
       "source": "/ladder.html",
       "destination": "/ladder",
       "permanent": true
