@@ -13,7 +13,7 @@ body { background: #0a0f1a; }
 .header { background: #0e1627; }
 .brand { color: #65d9f4; }
 .brand-icon { background: linear-gradient(145deg, #a56af3, #526cef 48%, #06b6d4); box-shadow: 0 4px 18px #06b6d422; color: white; }
-.beta, .panel-heading h2 span { background: #063346; color: #38dbef; }
+.panel-heading h2 span { background: #063346; color: #38dbef; }
 .help-button { background: #1e293b; color: #cbd5e1; border-color: #334155; }
 h1 span { color: #47d4ed; }
 .intro-label { color: #9baec7; }
