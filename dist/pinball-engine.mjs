@@ -208,3 +208,14 @@ export function stepRace(race,dt=1/120){
   race.finished.push(...arrivals);
   race.done=race.finished.length===race.balls.length;
 }
+
+// 화면 추적 전용 계산. 레이스 물리와 순위에는 영향을 주지 않는다.
+// balls는 앞선 순서. 무리의 평균을 보되, 맨 앞 공이 화면 위에서 64% 지점보다 아래로 내려가지 않게 한다.
+export function cameraTarget(balls,viewHeight,mapHeight){
+  if(!balls.length)return 0;
+  const average=balls.reduce((sum,ball)=>sum+ball.y,0)/balls.length;
+  const focusY=Math.max(average,balls[0].y-viewHeight*.3);
+  return Math.max(0,Math.min(mapHeight-viewHeight+70,focusY-viewHeight*.34));
+}
+// 프레임 수가 아니라 흐른 시간을 기준으로 따라가므로 느린 기기에서도 뒤처지지 않는다.
+export const cameraEase=seconds=>1-Math.exp(-8.4*seconds);
