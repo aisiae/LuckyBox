@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {MAPS,RADIUS,createRace,stepRace,makeMap,rotorSegment} from './dist/pinball-engine.mjs';
+import {MAPS,RADIUS,cameraEase,cameraTarget,createRace,stepRace,makeMap,rotorSegment} from './dist/pinball-engine.mjs';
 test('all three courses finish with unique, chronological results at 2 and 50 players',()=>{
   for(const map of MAPS)for(const size of [2,50])for(const length of ['short','standard','long']){
     const names=Array.from({length:size},(_,i)=>`Player ${i}`),race=createRace(names,map.id,length);
@@ -40,4 +40,15 @@ test('balls collide elastically instead of passing through each other',()=>{
   left.x=350;left.y=70;left.vx=150;left.vy=0;right.x=373;right.y=70;right.vx=-150;right.vy=0;
   stepRace(race);
   assert.ok(left.vx<0);assert.ok(right.vx>0);assert.ok(Math.hypot(right.x-left.x,right.y-left.y)>=RADIUS*2-0.01);assert.equal(race.ballCollisions,1);
+});
+test('the camera keeps the leader in view even when the pack is far behind',()=>{
+  const position=(ys,view)=>(ys[0]-cameraTarget(ys.map(y=>({y})),view,4000))/view;
+  for(const view of [420,460,1270]){
+    for(const ys of [[2000,1990,1980,1970],[2000,1500,1100,900],[2000]]){const at=position(ys,view);assert.ok(at>=.3&&at<=.65,`${view}/${ys}: ${at}`);}
+  }
+  assert.equal(cameraTarget([{y:50}],420,4000),0);assert.equal(cameraTarget([{y:4000}],420,4000),3650);assert.equal(cameraTarget([],420,4000),0);
+});
+test('camera easing depends on elapsed time, not on frame rate',()=>{
+  const remaining=fps=>(1-cameraEase(1/fps))**fps;
+  assert.ok(Math.abs(remaining(20)-remaining(120))<1e-9);assert.equal(cameraEase(0),0);
 });
